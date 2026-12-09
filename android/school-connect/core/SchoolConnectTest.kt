@@ -72,3 +72,38 @@ class SchoolConnectTest {
         assertEquals(listOf("f", "w"), SchoolConnect.termOrder(terms, "2026-12-07"))
     }
 }
+
+class SchoolActivityTest {
+    @Test fun idsBecomePlaceholdersAndDownloadUrlsLoseTheirTokens() {
+        assertEquals("/api/v1/courses/:id/files/:id", SchoolActivity.generic("/api/v1/courses/31/files/5"))
+        assertEquals("/api/v1/courses?enrollment_state=active&per_page=50", SchoolActivity.generic("/api/v1/courses?enrollment_state=active&per_page=50"))
+        val download = SchoolActivity.generic("https://q.utoronto.ca/files/5/download?download_frd=1&verifier=SECRETTOKEN")
+        assertEquals("/files/:id/download (file download)", download)
+        assertFalse(download.contains("SECRETTOKEN"))
+    }
+
+    @Test fun readsAreGroupedAndNothingPrivateIsKept() {
+        val raw = SchoolActivity.append(null, SchoolActivity.readEntry(5, "q.utoronto.ca", listOf("/courses/1/announcements", "/courses/2/announcements", "/api/v1/users/self/profile")))
+        val entries = SchoolActivity.parse(SchoolActivity.append(raw, SchoolActivity.uploadEntry(9, "assignments", 4)))
+        assertEquals(2, entries.size)
+        // Newest first.
+        assertEquals("assignments", entries[0].name)
+        assertEquals(4, entries[0].amount)
+        assertFalse(entries[0].read)
+        assertEquals(listOf("/courses/:id/announcements" to 2, "/api/v1/users/self/profile" to 1), entries[1].requests)
+    }
+
+    @Test fun theRecordIsCapped() {
+        var raw: String? = null
+        for (i in 1..SchoolActivity.KEEP + 20) raw = SchoolActivity.append(raw, SchoolActivity.uploadEntry(i.toLong(), "file", i))
+        val entries = SchoolActivity.parse(raw)
+        assertEquals(SchoolActivity.KEEP, entries.size)
+        assertEquals(SchoolActivity.KEEP + 20, entries.first().amount)
+    }
+
+    @Test fun brokenStorageIsIgnoredNotFatal() {
+        assertTrue(SchoolActivity.parse("not json").isEmpty())
+        assertTrue(SchoolActivity.parse(null).isEmpty())
+        assertEquals(1, SchoolActivity.parse(SchoolActivity.append("garbage", SchoolActivity.uploadEntry(1, "feed", 1))).size)
+    }
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html data-lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RUFREE Connector</title>
+<link rel="icon" href="icons/icon-32.png" />
+<link rel="stylesheet" href="theme.css" />
+<link rel="stylesheet" href="activity.css" />
+</head>
+<body>
+<main>
+  <header>
+    <img src="icons/icon-128.png" alt="" width="48" height="48" />
+    <div><h1><span lang="zh">活动记录</span><span lang="en">Activity</span></h1><p><span lang="zh">它实际向学校请求了什么、向 RUFREE 传了什么</span><span lang="en">What it actually asked the school for, and what it sent to RUFREE</span></p></div>
+    <button type="button" class="text" id="language"></button>
+  </header>
+
+  <section class="card">
+    <p><span lang="zh">下面每一条都是这个插件真实发出的请求，只保存在这个浏览器里，只记路径、数量和大小，不记内容、文件名、订阅链接和登录令牌。向学校网站只发 GET（只读）请求；上传只会发到 <code>web.rufree.app/api/connector/sync</code>。</span><span lang="en">Every line is a request this extension really made. It is kept only in this browser and holds paths, counts and sizes, never content, file names, feed links or the sign-in token. The school sites only receive GET (read-only) requests; uploads go only to <code>web.rufree.app/api/connector/sync</code>.</span></p>
+    <p class="links"><a href="https://github.com/Dos7t3r/RUFREE-Connector" target="_blank" rel="noreferrer"><span lang="zh">查看源代码</span><span lang="en">Source code</span></a> · <a href="https://docs.rufree.app/verify/" target="_blank" rel="noreferrer"><span lang="zh">怎么自己验证</span><span lang="en">How to check it yourself</span></a></p>
+  </section>
+
+  <p class="empty" id="empty" hidden><span lang="zh">还没有记录。它第一次读取或上传之后会出现在这里。</span><span lang="en">Nothing yet. Entries appear after its first read or upload.</span></p>
+  <ol id="entries"></ol>
+  <button type="button" class="text" id="clear" hidden><span lang="zh">清空记录</span><span lang="en">Clear this list</span></button>
+  <p class="foot">© RUFREE Team</p>
+</main>
+<script type="module" src="activity.js"></script>
+</body>
+</html>

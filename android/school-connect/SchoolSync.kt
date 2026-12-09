@@ -5,7 +5,9 @@ import android.content.Context
 import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import ca.rufree.core.ActivityEntry
 import ca.rufree.core.ApiException
+import ca.rufree.core.SchoolActivity
 import ca.rufree.core.SchoolConnect
 import ca.rufree.core.SchoolCourse
 import ca.rufree.core.SchoolFile
@@ -46,7 +48,20 @@ class SchoolSyncStore(context: Context) {
     fun saveTimetable(user: String, fingerprint: String) = prefs.edit().putString(key(user, "timetable"), fingerprint).putBoolean(key(user, "changed"), false).apply()
     fun markTimetableChanged(user: String) = prefs.edit().putBoolean(key(user, "changed"), true).apply()
     fun handle(user: String, item: String) = prefs.edit().putStringSet(key(user, "handled"), handled(user) + item).apply()
-    fun clear() = prefs.edit().clear().apply()
+    fun clear() {
+        prefs.edit().clear().apply()
+        activityPrefs.edit().clear().apply()
+    }
+
+    // What was really asked of the school and sent to RUFREE (see SchoolActivity): paths and counts only.
+    private val activityPrefs = context.getSharedPreferences("school-activity", Context.MODE_PRIVATE)
+    @Synchronized private fun add(entry: kotlinx.serialization.json.JsonObject) {
+        activityPrefs.edit().putString("log", SchoolActivity.append(activityPrefs.getString("log", null), entry)).apply()
+    }
+    fun recordRead(host: String, trail: List<String>) { if (trail.isNotEmpty()) add(SchoolActivity.readEntry(System.currentTimeMillis(), host, trail)) }
+    fun recordUpload(kind: String, amount: Int) = add(SchoolActivity.uploadEntry(System.currentTimeMillis(), kind, amount))
+    fun activity(): List<ActivityEntry> = SchoolActivity.parse(activityPrefs.getString("log", null))
+    fun clearActivity() = activityPrefs.edit().clear().apply()
 }
 
 /** Forgets the school sign-in and everything remembered about syncing. */
@@ -97,20 +112,26 @@ suspend fun WebView.collect(host: String, call: String, onRequest: (String) -> U
             "Promise.resolve($call).then(r=>{window.$slot=JSON.stringify(r)},()=>{window.$slot='{\"ok\":false}'})})()",
     )
     var seen = 0
-    repeat(360) {
-        delay(250)
-        if (!SchoolConnect.onHost(url, host)) return@withContext null
-        val asked = parseJsonOrNull(evaluate("window.${slot}p.slice($seen)")) as? JsonArray
-        asked?.forEach { path -> (path as? JsonPrimitive)?.content?.let(onRequest) }
-        seen += asked?.size ?: 0
-        val raw = evaluate("window.$slot")
-        val text = (parseJsonOrNull(raw) as? JsonPrimitive)?.takeIf { it.isString }?.content
-        if (text != null) {
-            evaluate("delete window.$slot;delete window.${slot}p")
-            return@withContext parseJsonOrNull(text)
+    // Every path asked of the school is kept for the Activity page (paths only, see SchoolActivity).
+    val trail = mutableListOf<String>()
+    try {
+        repeat(360) {
+            delay(250)
+            if (!SchoolConnect.onHost(url, host)) return@withContext null
+            val asked = parseJsonOrNull(evaluate("window.${slot}p.slice($seen)")) as? JsonArray
+            asked?.forEach { path -> (path as? JsonPrimitive)?.content?.let { trail.add(it); onRequest(it) } }
+            seen += asked?.size ?: 0
+            val raw = evaluate("window.$slot")
+            val text = (parseJsonOrNull(raw) as? JsonPrimitive)?.takeIf { it.isString }?.content
+            if (text != null) {
+                evaluate("delete window.$slot;delete window.${slot}p")
+                return@withContext parseJsonOrNull(text)
+            }
         }
+        null
+    } finally {
+        SchoolSyncStore(context).recordRead(host, trail)
     }
-    null
 }
 
 suspend fun WebView.readSchoolFile(courseId: Long, file: SchoolFile): ByteArray? {
@@ -157,6 +178,7 @@ suspend fun uploadCourse(model: AppModel, read: suspend (SchoolCourse, SchoolFil
             stillMe()
             try {
                 model.client.saveCourseFeed(id, course.code, url, share, showName = false)
+                store.recordUpload("feed", if (share) 1 else 0)
                 termId = id
                 feed = true
                 break
@@ -169,7 +191,10 @@ suspend fun uploadCourse(model: AppModel, read: suspend (SchoolCourse, SchoolFil
     if (feed) store.handle(user, feedKey)
     attempt {
         inTimetable = model.client.saveQuercusAssignments(course)
-        if (inTimetable) assignments = course.assignments?.size ?: 0
+        if (inTimetable) {
+            assignments = course.assignments?.size ?: 0
+            store.recordUpload("assignments", assignments)
+        }
     }
 
     var files = 0
@@ -187,6 +212,7 @@ suspend fun uploadCourse(model: AppModel, read: suspend (SchoolCourse, SchoolFil
                 for ((index, target) in targets.withIndex()) {
                     try {
                         model.client.uploadSyllabus(course.code, target, file.name, bytes, file.type)
+                        store.recordUpload("file", bytes.size)
                         break
                     } catch (failure: ApiException) {
                         if (failure.status != 400 || index == targets.lastIndex) throw failure

@@ -173,7 +173,10 @@ class SchoolSyncJob private constructor(private val context: Context, private va
         step = SchoolStep.Uploading
         timetableSent = false
         outcomes = emptyList()
-        staged = if (demo) { delay(1_200); demoTerms } else ics?.let { model.client.stageSchoolTimetable(it) }.orEmpty()
+        staged = if (demo) { delay(1_200); demoTerms } else ics?.let {
+            store.recordUpload("timetable", it.length)
+            model.client.stageSchoolTimetable(it)
+        }.orEmpty()
         // Keeping is the default: the current timetable may hold the member's own edits.
         switching = emptySet()
         if (staged.any { it.needsConfirmation }) step = SchoolStep.Confirm else finish()

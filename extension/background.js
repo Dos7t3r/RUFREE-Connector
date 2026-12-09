@@ -1,3 +1,4 @@
+import { activityLog, clearActivity, recordRead } from "./activity-log.js";
 import { accountStatus, disconnect, expectPairing, isPairing, pair } from "./account.js";
 import { collectAcorn, collectQuercus, readQuercusFile } from "./collect.js";
 import { agree, getSetup, setMode } from "./setup.js";
@@ -51,6 +52,7 @@ async function onSite(site, func, args = []) {
   const [result] = await chrome.scripting.executeScript({ target: { tabId }, func, args });
   const data = result?.result;
   if (!data) return { ok: false };
+  await recordRead(site, data.trail);
   // 401 on a school page means the session ran out: show that page so the member can sign in.
   if (!data.ok && data.status === 401) {
     await chrome.tabs.update(tabId, { active: true });
@@ -110,6 +112,8 @@ async function handleOwn(message) {
   if (message.type === "sync-status") return syncStatus();
   if (message.type === "reminder") return setReminder(message.days);
   if (message.type === "sync-now") return syncNow();
+  if (message.type === "activity") return activityLog();
+  if (message.type === "clear-activity") return clearActivity().then(() => ({ ok: true }));
   if (message.type === "status") return accountStatus();
   if (message.type === "disconnect") return disconnect().finally(refreshBadge);
   if (message.type === "connect") {

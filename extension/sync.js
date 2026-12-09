@@ -2,6 +2,7 @@
 // import on RUFREE; after that only items not seen then are sent. The timetable is never changed
 // from here: a difference only raises a badge so the member can confirm it.
 import { savedAccount } from "./account.js";
+import { recordRead, recordUpload } from "./activity-log.js";
 import { collectAcorn, collectQuercus, readQuercusFile } from "./collect.js";
 import { getSetup } from "./setup.js";
 
@@ -72,6 +73,7 @@ export async function confirmImport({ share, handled, timetableOnly, assignments
 }
 
 async function send(token, path, body) {
+  await recordUpload(path, body);
   const form = body instanceof FormData;
   const response = await fetch(`${API}/${path}`, {
     method: "POST",
@@ -115,6 +117,7 @@ async function sendCourses(tabId, token, courses) {
       const key = `file:${file.id}`;
       if (handled.includes(key)) continue;
       const content = await inPage(tabId, readQuercusFile, [course.id, file.id, MAX_FILE_BYTES]);
+      await recordRead("quercus", content?.trail);
       if (!content?.ok) {
         if (content?.error === "too_large") await handle(key);
         else complete = false;
@@ -155,6 +158,7 @@ export async function syncSite(site, tabId, { force = false } = {}) {
   running.add(site);
   try {
     const data = await inPage(tabId, site === "acorn" ? collectAcorn : collectQuercus);
+    await recordRead(site, data?.trail);
     // Not signed in there: try again on the next visit.
     if (!data?.ok) return { ok: false };
     let complete = true;

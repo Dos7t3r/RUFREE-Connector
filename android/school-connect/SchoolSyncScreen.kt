@@ -31,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -61,6 +62,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
@@ -71,6 +73,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import ca.rufree.android.AppTab
+import ca.rufree.android.SchoolSyncStore
 import ca.rufree.android.forgetSchool
 import ca.rufree.android.ui.Brand
 import ca.rufree.android.ui.CalendarBackdrop
@@ -141,6 +144,8 @@ fun SchoolSyncScreen(preview: SchoolStep? = null, onDismiss: () -> Unit) {
     }
     val step = job.step
     var agreed by remember { mutableStateOf(false) }
+    var showActivity by remember { mutableStateOf(false) }
+    var cleaning by remember { mutableStateOf(false) }
 
     // A tick in the hand whenever the flow moves forward by itself.
     LaunchedEffect(step) { if (step == SchoolStep.Quercus || step == SchoolStep.Review || step == SchoolStep.Done) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
@@ -194,21 +199,23 @@ fun SchoolSyncScreen(preview: SchoolStep? = null, onDismiss: () -> Unit) {
                 ) { screen ->
                     Column(Modifier.fillMaxSize()) {
                         when (screen) {
-                            0 -> ConsentPage(agreed, { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); agreed = !agreed }, tint, ink) { job.consent() }
+                            0 -> ConsentPage(agreed, { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); agreed = !agreed }, tint, ink, { showActivity = true }) { job.consent() }
                             1 -> SignInPage(job, tint, ink)
-                            2 -> ReviewPage(job, tint, ink) { forgetSchool(context); onDismiss() }
+                            2 -> ReviewPage(job, tint, ink) { cleaning = true }
                             3 -> ConfirmPage(job, tint, ink)
-                            else -> UploadPage(job, tint, ink, onDismiss) { forgetSchool(context); onDismiss() }
+                            else -> UploadPage(job, tint, ink, onDismiss, { showActivity = true }) { cleaning = true }
                         }
                     }
                 }
             }
+            if (cleaning) CleanupOverlay(tint, ink, onDismiss)
         }
     }
+    if (showActivity) ActivityDialog { showActivity = false }
 }
 
 @Composable
-private fun ColumnScope.ConsentPage(agreed: Boolean, toggle: () -> Unit, tint: Color, ink: Color, next: () -> Unit) {
+private fun ColumnScope.ConsentPage(agreed: Boolean, toggle: () -> Unit, tint: Color, ink: Color, openActivity: () -> Unit, next: () -> Unit) {
     val model = LocalModel.current
     val palette = LocalPalette.current
     Page {
@@ -223,6 +230,13 @@ private fun ColumnScope.ConsentPage(agreed: Boolean, toggle: () -> Unit, tint: C
             Point(Icons.Rounded.Lock, tint, model.t("Your password stays with the school", "密码只交给学校"), model.t("You type it on the school's page; RUFREE does not read or upload it. The sign-in stays on this phone until you sign out or disconnect.", "在学校自己的页面输入，RUFREE 不读取也不上传。登录状态只留在这部手机，退出 RUFREE 或点断开即清除。"))
             Point(Icons.Rounded.CloudUpload, tint, model.t("Uploads after you check", "核对后才上传"), model.t("Only to your account. Later, opening the app updates due dates, new links and new files by itself; timetable changes ask first.", "只传到你自己的账号。之后打开 App 会自动更新作业时间、新链接和新文件；课表变化先问你。"))
             Point(Icons.Rounded.People, tint, model.t("Announcements are shared", "公告默认分享给同课同学"), model.t("You can switch this off before uploading. Due dates and files stay yours.", "上传前可以关掉。作业时间和文件只有你能用。"))
+            Point(Icons.Rounded.Code, tint, model.t("The code is public", "代码公开，可以自己检查"), model.t("What this reads and sends is open source. The Activity page lists every request it really makes.", "读取和上传的代码是公开的；活动记录页会列出它实际发出的每一个请求。"))
+        }
+        val uriHandler = LocalUriHandler.current
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            TextButton(onClick = openActivity) { Text(model.t("Activity", "活动记录"), style = Type.footnote, color = tint) }
+            TextButton(onClick = { uriHandler.openUri("https://docs.rufree.app/verify/") }) { Text(model.t("Check it yourself", "怎么自己验证"), style = Type.footnote, color = tint) }
+            TextButton(onClick = { uriHandler.openUri("https://github.com/Dos7t3r/RUFREE-Connector") }) { Text(model.t("Source code", "源代码"), style = Type.footnote, color = tint) }
         }
     }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -367,7 +381,7 @@ private fun ColumnScope.ConfirmPage(job: SchoolSyncJob, tint: Color, ink: Color)
 }
 
 @Composable
-private fun ColumnScope.UploadPage(job: SchoolSyncJob, tint: Color, ink: Color, leave: () -> Unit, disconnect: () -> Unit) {
+private fun ColumnScope.UploadPage(job: SchoolSyncJob, tint: Color, ink: Color, leave: () -> Unit, openActivity: () -> Unit, disconnect: () -> Unit) {
     val model = LocalModel.current
     val palette = LocalPalette.current
     val done = job.step == SchoolStep.Done
@@ -404,7 +418,10 @@ private fun ColumnScope.UploadPage(job: SchoolSyncJob, tint: Color, ink: Color, 
                 )
             }
         }
-        if (done) DisconnectButton(disconnect)
+        if (done) {
+            TextButton(onClick = openActivity, modifier = Modifier.fillMaxWidth()) { Text(model.t("See what was requested and sent", "查看实际请求和上传了什么"), style = Type.footnote, color = tint) }
+            DisconnectButton(disconnect)
+        }
     }
     FilledButton(
         if (done) model.t("Close", "完成") else model.t("Run in the background", "放到后台"),
@@ -604,5 +621,105 @@ private fun DisconnectButton(onClick: () -> Unit) {
     val model = LocalModel.current
     TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Text(model.t("Disconnect and forget the school sign-in", "断开并清除学校登录"), style = Type.footnote, color = Brand.red)
+    }
+}
+
+/** Every request this phone really made to the school and every upload to RUFREE, newest first. */
+@Composable
+private fun ActivityDialog(onDismiss: () -> Unit) {
+    val model = LocalModel.current
+    val palette = LocalPalette.current
+    val context = LocalContext.current
+    val store = remember { SchoolSyncStore(context) }
+    var entries by remember { mutableStateOf(store.activity()) }
+    val format = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT) }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().background(palette.base)) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(model.t("Activity", "活动记录"), style = Type.headline, color = palette.primary, modifier = Modifier.weight(1f))
+                    CloseButton(onDismiss)
+                }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        model.t(
+                            "Every line is a request this phone really made. It stays on this phone and holds paths, counts and sizes, never content, file names, feed links or sign-in details. The school only receives read-only requests; uploads go to RUFREE, to your own account.",
+                            "下面每一条都是这部手机真实发出的请求，只保存在本机，只记路径、数量和大小，不记内容、文件名、订阅链接和登录信息。对学校只发只读请求；上传只发给 RUFREE，传到你自己的账号。",
+                        ),
+                        style = Type.footnote, color = palette.secondary,
+                    )
+                    if (entries.isEmpty()) Text(model.t("Nothing yet. Entries appear after the first read or upload.", "还没有记录。第一次读取或上传之后会出现在这里。"), style = Type.subheadline, color = palette.secondary, modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp), textAlign = TextAlign.Center)
+                    entries.forEach { entry ->
+                        Column(Modifier.fillMaxWidth().glass(18.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val site = if (entry.name == SchoolConnect.ACORN_HOST) "ACORN" else "Quercus"
+                            Text(
+                                if (entry.read) model.t("Read from $site (GET only)", "读取 $site（只读）") else model.t("Sent to RUFREE", "上传到 RUFREE"),
+                                style = Type.subheadlineBold, color = palette.primary,
+                            )
+                            Text(format.format(java.util.Date(entry.at)), style = Type.caption, color = palette.secondary)
+                            if (entry.read) entry.requests.forEach { (path, count) ->
+                                Text(if (count > 1) "$path  × $count" else path, style = Type.caption, color = palette.secondary)
+                            } else Text(
+                                when (entry.name) {
+                                    "timetable" -> model.t("Timetable calendar, ${entry.amount} characters", "课表日历，${entry.amount} 个字符")
+                                    "feed" -> model.t("Announcement feed link, sharing ${if (entry.amount == 1) "on" else "off"}", "公告订阅链接，同课分享${if (entry.amount == 1) "开" else "关"}")
+                                    "assignments" -> model.t("${entry.amount} assignment names and due times", "${entry.amount} 个作业名称和截止时间")
+                                    else -> model.t("Course file, ${entry.amount} bytes", "课程文件，${entry.amount} 字节")
+                                },
+                                style = Type.caption, color = palette.secondary,
+                            )
+                        }
+                    }
+                    if (entries.isNotEmpty()) TextButton(onClick = { store.clearActivity(); entries = emptyList() }, modifier = Modifier.fillMaxWidth()) {
+                        Text(model.t("Clear this list", "清空记录"), style = Type.footnote, color = Brand.red)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Shown after "Disconnect": the school sign-in saved on this phone is removed, one line at a time so
+ * it is visible that something is happening. Nothing here mentions a password: none is ever kept.
+ */
+@Composable
+private fun CleanupOverlay(tint: Color, ink: Color, onDone: () -> Unit) {
+    val model = LocalModel.current
+    val palette = LocalPalette.current
+    val context = LocalContext.current
+    var shown by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        forgetSchool(context)
+        delay(900)
+        repeat(3) {
+            shown = it + 1
+            delay(800)
+        }
+    }
+    val finished = shown >= 3
+    Column(
+        Modifier.fillMaxSize().background(palette.base).clickable(enabled = true) {}.padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+            if (finished) Icon(Icons.Rounded.CheckCircle, null, tint = Brand.green, modifier = Modifier.size(56.dp))
+            else CircularProgressIndicator(Modifier.size(44.dp), color = tint, strokeWidth = 4.dp)
+        }
+        Text(
+            if (finished) model.t("All cleared", "已清除完成") else model.t("Clearing…", "正在清除…"),
+            style = Type.title2, color = palette.primary, modifier = Modifier.padding(top = 16.dp, bottom = 18.dp),
+        )
+        Column(Modifier.fillMaxWidth().glass(22.dp).padding(horizontal = 16.dp, vertical = 6.dp)) {
+            listOf(
+                model.t("Disconnected from the school", "已断开与学校的连接"),
+                model.t("Removed the school sign-in saved on this phone", "已清除本机保存的学校登录状态"),
+                model.t("Cleared cookies and sync history", "已清理 cookie 和同步记录"),
+            ).forEachIndexed { index, line ->
+                ProgressRow(line, null, finished = shown > index, active = shown == index, failed = false, tint = tint)
+            }
+        }
+        if (finished) FilledButton(model.t("Done", "完成"), tint, ink, Modifier.fillMaxWidth().padding(top = 18.dp)) { onDone() }
     }
 }

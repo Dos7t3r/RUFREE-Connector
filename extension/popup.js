@@ -27,6 +27,7 @@ async function show() {
 const openWelcome = () => chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
 $("setup").addEventListener("click", openWelcome);
 $("about").addEventListener("click", openWelcome);
+$("activity").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("activity.html") }));
 $("connect").addEventListener("click", () => ask({ type: "connect" }));
 $("disconnect").addEventListener("click", async () => {
   const result = await ask({ type: "disconnect" });
