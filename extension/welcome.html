@@ -1,0 +1,77 @@
+<!doctype html>
+<html data-lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RUFREE Connector</title>
+<link rel="icon" href="icons/icon-32.png" />
+<link rel="stylesheet" href="theme.css" />
+<link rel="stylesheet" href="welcome.css" />
+</head>
+<body>
+<main>
+  <header>
+    <img src="icons/icon-128.png" alt="" width="56" height="56" />
+    <div><h1>RUFREE Connector</h1><p><span lang="zh">把课表和课程资料带进 RUFREE</span><span lang="en">Brings your timetable and course material into RUFREE</span></p></div>
+    <button type="button" class="text" id="language"></button>
+  </header>
+
+  <ol class="steps" aria-hidden="true">
+    <li data-step="read"><span lang="zh">了解</span><span lang="en">Read</span></li>
+    <li data-step="mode"><span lang="zh">选方式</span><span lang="en">Choose</span></li>
+    <li data-step="done"><span lang="zh">完成</span><span lang="en">Done</span></li>
+  </ol>
+
+  <section class="card" id="step-read" hidden>
+    <h2 lang="zh">开始前请看清楚</h2><h2 lang="en">Before you start</h2>
+    <dl>
+      <div><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></i><dt><span lang="zh">读什么</span><span lang="en">What is read</span></dt><dd><span lang="zh">ACORN 课表和考试安排；Quercus 的课程公告链接、作业名称和截止时间，以及文件名带 syllabus、outline、schedule 的课程文件。不读成绩、缴费、私信和你交的作业。</span><span lang="en">Your ACORN timetable and exam slots; from Quercus the announcement feed links, assignment names and due times, and course files named syllabus, outline or schedule. No grades, fees, messages or submissions.</span></dd></div>
+      <div><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></i><dt><span lang="zh">传到哪里</span><span lang="en">Where it goes</span></dt><dd><span lang="zh">只传到你自己的 RUFREE 账号。公告链接只存在服务器上，不会给别人看。</span><span lang="en">Only to your own RUFREE account. Feed links stay on the server and are never shown to others.</span></dd></div>
+      <div><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8m6 9a7 7 0 0 0-4-6"/></svg></i><dt><span lang="zh">谁看得到</span><span lang="en">Who sees it</span></dt><dd><span lang="zh">课程公告默认分享给同课同学，第一次确认时可以关掉。作业时间和课程文件只有你自己能用。</span><span lang="en">Announcement posts are shared with classmates by default; you can switch that off when you first confirm. Assignment times and course files are only yours.</span></dd></div>
+      <div><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-4 4 3 3"/></svg></i><dt><span lang="zh">你的学校账号</span><span lang="en">Your school login</span></dt><dd><span lang="zh">插件用的是浏览器里你已经登录的状态，拿不到也不保存学校密码，对学校网站只读不改。</span><span lang="en">It uses the sign-in already in your browser, never sees or stores your password, and only reads.</span></dd></div>
+    </dl>
+    <p class="fine"><span lang="zh">本插件与多伦多大学无关，未经学校认可。是否使用由你决定，请遵守学校的规定。</span><span lang="en">Not affiliated with or endorsed by the University of Toronto. Using it is your choice; follow the university’s rules.</span> <a href="https://rufree.app/privacy" target="_blank" rel="noreferrer"><span lang="zh">隐私政策</span><span lang="en">Privacy policy</span></a></p>
+    <label class="agree"><input type="checkbox" id="agree-box" /><span lang="zh">我已阅读并同意</span><span lang="en">I have read this and agree</span></label>
+    <button type="button" class="primary" id="agree" disabled><span lang="zh">继续</span><span lang="en">Continue</span></button>
+  </section>
+
+  <section class="card" id="step-mode" hidden>
+    <h2 lang="zh">想怎么用？</h2><h2 lang="en">How do you want to use it?</h2>
+    <button type="button" class="choice" data-mode="auto">
+      <strong><span lang="zh">自动更新</span><span lang="en">Keep it updated</span><em><span lang="zh">推荐</span><span lang="en">Recommended</span></em></strong>
+      <span><span lang="zh">连接你的 RUFREE 账号。之后打开 ACORN 或 Quercus 时顺手更新，每个网站最多 6 小时一次。课表有变动会先问你。</span><span lang="en">Link your RUFREE account. It updates when you open ACORN or Quercus, at most every 6 hours per site, and asks before changing your timetable.</span></span>
+    </button>
+    <button type="button" class="choice" data-mode="manual">
+      <strong><span lang="zh">手动导入</span><span lang="en">Import by hand</span></strong>
+      <span><span lang="zh">不连接账号，不会自己读任何东西。你在 RUFREE 网页上点导入时才读，导完可以移除插件。</span><span lang="en">No account link and nothing is read on its own. It reads only when you press Import on the RUFREE site; remove it afterwards if you like.</span></span>
+    </button>
+  </section>
+
+  <section class="card center" id="step-done" hidden>
+    <div id="done-link">
+      <h2 lang="zh">还差一步：连接账号</h2><h2 lang="en">One more step: link your account</h2>
+      <p><span lang="zh">会打开 RUFREE 网页，点“允许”就好。</span><span lang="en">The RUFREE site opens; press Allow there.</span></p>
+      <button type="button" class="primary" id="connect"><span lang="zh">连接 RUFREE 账号</span><span lang="en">Link RUFREE account</span></button>
+    </div>
+    <div id="done-linked">
+      <i class="tick" aria-hidden="true">✓</i>
+      <p><span lang="zh">第一次导入并确认之后，才会开始自动更新。</span><span lang="en">Automatic updates start after you confirm a first import.</span></p>
+      <h2 lang="zh">已经连好了</h2><h2 lang="en">You are all set</h2>
+      <p><span lang="zh">账号：</span><span lang="en">Account: </span><b id="account-name"></b></p>
+      <a class="primary" href="https://web.rufree.app/connect" target="_blank" rel="noreferrer"><span lang="zh">做第一次导入</span><span lang="en">Do the first import</span></a>
+    </div>
+    <div id="done-manual">
+      <i class="tick" aria-hidden="true">✓</i>
+      <h2 lang="zh">可以导入了</h2><h2 lang="en">Ready to import</h2>
+      <p><span lang="zh">在 RUFREE 网页上完成，确认后才会保存。</span><span lang="en">Finish on the RUFREE site; nothing is saved until you confirm.</span></p>
+      <a class="primary" href="https://web.rufree.app/connect" target="_blank" rel="noreferrer"><span lang="zh">去导入</span><span lang="en">Go to import</span></a>
+    </div>
+    <button type="button" class="text" id="change"><span lang="zh">换一种方式</span><span lang="en">Change how it works</span></button>
+    <p class="problem" id="problem" role="alert" hidden><span lang="zh">暂时无法断开账号，请检查网络后再试。</span><span lang="en">Could not unlink the account. Check your connection and retry.</span></p>
+  </section>
+
+  <p class="foot">© RUFREE Team</p>
+</main>
+<script type="module" src="welcome.js"></script>
+</body>
+</html>

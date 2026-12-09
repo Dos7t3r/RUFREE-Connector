@@ -1,0 +1,68 @@
+<!doctype html>
+<html data-lang="zh">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="theme.css" />
+<link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+<header>
+  <img src="icons/icon-48.png" alt="" width="36" height="36" />
+  <h1>RUFREE Connector</h1>
+  <button type="button" class="text" id="language"></button>
+</header>
+
+<section class="status" id="state-new" hidden>
+  <i class="dot"></i>
+  <div><strong lang="zh">还没开始使用</strong><strong lang="en">Not set up yet</strong><small lang="zh">先看一下它读什么、传到哪里。</small><small lang="en">See what it reads and where it goes first.</small></div>
+</section>
+<section class="status" id="state-unlinked" hidden>
+  <i class="dot is-warn"></i>
+  <div><strong lang="zh">还没有连接账号</strong><strong lang="en">No account linked</strong><small lang="zh">连接后才能自动更新。</small><small lang="en">Link one to keep things updated.</small></div>
+</section>
+<section class="status" id="state-linked" hidden>
+  <i class="dot is-on"></i>
+  <div><strong lang="zh">已连接</strong><strong lang="en">Linked</strong><small id="account-name"></small><small id="last"><span lang="zh">上次更新：</span><span lang="en">Last updated: </span><span id="last-when"></span></small></div>
+</section>
+<section class="notice" id="note-confirm" hidden>
+  <strong lang="zh">还差第一次确认</strong><strong lang="en">One confirmation left</strong>
+  <p lang="zh">在 RUFREE 上看一遍要导入什么，之后才会自动更新。</p><p lang="en">Check what will be imported on RUFREE; automatic updates start after that.</p>
+</section>
+<section class="notice" id="note-timetable" hidden>
+  <strong lang="zh">课表有变化</strong><strong lang="en">Your timetable changed</strong>
+  <p lang="zh">还没有改动 RUFREE 里的课表，去看一下并确认。</p><p lang="en">RUFREE has not been changed yet. Review and confirm.</p>
+</section>
+<section class="notice" id="note-stale" hidden>
+  <strong lang="zh">好一阵没更新了</strong><strong lang="en">Not updated for a while</strong>
+  <p lang="zh">打开一次 Quercus 和 ACORN，或点“现在同步”。</p><p lang="en">Open Quercus and ACORN once, or press Sync now.</p>
+  <label><span lang="zh">提醒频率</span><span lang="en">Remind me</span>
+    <select id="reminder">
+      <option value="14">2 周 / 2 weeks</option>
+      <option value="30">1 个月 / 1 month</option>
+      <option value="90">3 个月 / 3 months</option>
+      <option value="0">不提醒 / never</option>
+    </select>
+  </label>
+</section>
+<section class="status" id="state-manual" hidden>
+  <i class="dot is-on"></i>
+  <div><strong lang="zh">手动模式</strong><strong lang="en">Manual mode</strong><small lang="zh">只在你点导入时读取。</small><small lang="en">Reads only when you press Import.</small></div>
+</section>
+
+<div class="actions">
+  <button type="button" class="primary" id="setup" hidden><span lang="zh">开始设置</span><span lang="en">Get started</span></button>
+  <button type="button" class="primary" id="connect" hidden><span lang="zh">连接 RUFREE 账号</span><span lang="en">Link RUFREE account</span></button>
+  <a class="primary" id="review" href="https://web.rufree.app/connect" target="_blank" rel="noreferrer" hidden><span lang="zh">去确认</span><span lang="en">Review</span></a>
+  <button type="button" class="secondary" id="sync" hidden><span lang="zh">现在同步</span><span lang="en">Sync now</span></button>
+  <a class="secondary" id="import" href="https://web.rufree.app/connect" target="_blank" rel="noreferrer" hidden><span lang="zh">手动导入一次</span><span lang="en">Import once now</span></a>
+  <button type="button" class="text" id="disconnect" hidden><span lang="zh">断开账号</span><span lang="en">Unlink account</span></button>
+  <p class="problem" id="problem" role="alert" hidden><span lang="zh">暂时无法断开，请稍后再试。</span><span lang="en">Could not unlink. Try again later.</span></p>
+</div>
+
+<footer>
+  <button type="button" class="text" id="about"><span lang="zh">说明与设置</span><span lang="en">About and settings</span></button>
+  <button type="button" class="text" id="remove"><span lang="zh">移除插件</span><span lang="en">Remove</span></button>
+</footer>
+<script type="module" src="popup.js"></script>
+</body>
+</html>
