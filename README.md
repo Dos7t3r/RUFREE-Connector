@@ -44,7 +44,7 @@ From version 1.9.3 the Android app can also read the items below. Each is a sepa
 
 The extension source in this snapshot already contains the Activity page; the store build of extension 1.1.0 does not have it yet, it arrives with the next extension release. The Android app has it from 1.7.5.
 
-Every release gets a tag. If you run an older version, the tag of that version shows what it did; **ordinary sync still reads the same as in 1.7.4**. If that ever has to change, the [privacy policy](https://rufree.app/privacy) and this code are updated first and you are asked for consent again.
+Published versions and their tags or commits are listed on [docs.rufree.app/en/verify/source](https://docs.rufree.app/en/verify/source/). If you run an older version, the tag of that version shows what it did; **ordinary sync still reads the same as in 1.7.4**. If that ever has to change, the [privacy policy](https://rufree.app/privacy) and this code are updated first and you are asked for consent again.
 
 ### Check it yourself
 
@@ -106,7 +106,7 @@ GNU Affero General Public License v3.0 or later, with the additional terms in [N
 
 本快照里的插件源码已经带有活动记录页；商店里的插件 1.1.0 还没有，会在下一个插件版本发布。Android 从 1.7.5 起带有。
 
-每个发布版本都有 tag。如果你用的是旧版本，对应 tag 能看到它当时做了什么；**普通同步读取的内容和 1.7.4 一样**。如果将来必须扩大，会先更新[隐私政策](https://rufree.app/privacy)和这里的代码，并重新征求你的同意。
+公开过的版本和对应的 tag 或提交列在 [docs.rufree.app/verify/source](https://docs.rufree.app/verify/source/)。如果你用的是旧版本，对应 tag 能看到它当时做了什么；**普通同步读取的内容和 1.7.4 一样**。如果将来必须扩大，会先更新[隐私政策](https://rufree.app/privacy)和这里的代码，并重新征求你的同意。
 
 ### 自己验证
 
