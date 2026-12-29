@@ -2,6 +2,8 @@ package ca.rufree.core
 
 import java.security.MessageDigest
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.longOrNull
 
 /**
  * "Connect school" on the phone (docs/architecture/school-connect.md). The school sites are read by
@@ -11,8 +13,8 @@ import kotlinx.serialization.json.JsonElement
 object SchoolConnect {
     const val ACORN_HOST = "acorn.utoronto.ca"
     const val QUERCUS_HOST = "q.utoronto.ca"
-    /** Raise when the consent text changes, so everyone is asked again. */
-    const val CONSENT_VERSION = 1
+    /** Version of foreground notices. The existing background course-only scope hasn't changed. */
+    const val CONSENT_VERSION = 2
     /** Same limit as the library upload. */
     const val MAX_FILE_BYTES = 8 * 1024 * 1024
     const val SILENT_EVERY_MS = 6 * 60 * 60 * 1000L
@@ -31,12 +33,27 @@ object SchoolConnect {
     fun acornCalendar(json: JsonElement?): String? =
         json?.takeIf { it.bool("ok") == true }?.string("ics")?.takeIf { it.startsWith("BEGIN:VCALENDAR") }
 
+    private fun positiveId(item: JsonElement) = (item["id"] as? JsonPrimitive)?.longOrNull
+        ?.takeIf { it in 1..9_007_199_254_740_991L }
+
     fun quercusCourses(json: JsonElement?): List<SchoolCourse>? {
         if (json?.bool("ok") != true) return null
         return json.array("courses").mapNotNull { course ->
-            val id = course.int("id")?.toLong() ?: return@mapNotNull null
-            val code = course.string("code") ?: return@mapNotNull null
+            val id = positiveId(course) ?: return@mapNotNull null
+            val code = course.string("code")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             val raw = course["assignments"]
+            var complete = course.bool("complete") == true
+            val work = (raw as? kotlinx.serialization.json.JsonArray)?.let { rows ->
+                val parsed = rows.mapNotNull { item ->
+                    SchoolAssignment(
+                        id = positiveId(item) ?: return@mapNotNull null,
+                        title = item.string("title")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null,
+                        dueAt = item.string("dueAt") ?: return@mapNotNull null,
+                    )
+                }.take(100)
+                if (parsed.size != rows.size) complete = false
+                parsed
+            }
             SchoolCourse(
                 id = id,
                 code = code,
@@ -49,14 +66,8 @@ object SchoolConnect {
                     )
                 },
                 // Null means the list could not be read: nothing may be changed from it.
-                assignments = if (raw is kotlinx.serialization.json.JsonArray) raw.mapNotNull { item ->
-                    SchoolAssignment(
-                        id = item.int("id")?.toLong() ?: return@mapNotNull null,
-                        title = item.string("title")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null,
-                        dueAt = item.string("dueAt") ?: return@mapNotNull null,
-                    )
-                }.take(100) else null,
-                complete = course.bool("complete") ?: false,
+                assignments = work,
+                complete = complete,
             )
         }
     }
@@ -85,13 +96,18 @@ object SchoolConnect {
     /** The versions the server stored (not yet active) for terms that differ. */
     fun savedTerms(json: JsonElement): List<SavedTerm> = json.array("saved").mapNotNull { term ->
         val diff = term["diff"]
+        // Only an explicit integer zero permits activation without a replacement prompt.
+        // Reject the entire batch before activating even one of its terms.
+        val rawCount = (diff["previousMeetings"] as? JsonPrimitive)?.takeUnless { it.isString }?.content
+        val previousMeetings = rawCount?.toIntOrNull()?.takeIf { it >= 0 && it.toString() == rawCount }
+            ?: throw ApiException("Invalid timetable upload response", 0, "invalid_response")
         SavedTerm(
             versionId = term.string("id") ?: return@mapNotNull null,
             termName = term.string("termName") ?: "",
             added = diff?.int("added") ?: 0,
             removed = diff?.int("removed") ?: 0,
             changed = diff?.int("changed") ?: 0,
-            previousMeetings = diff?.int("previousMeetings") ?: 0,
+            previousMeetings = previousMeetings,
             differences = diff?.array("items").orEmpty().mapNotNull { item ->
                 ScheduleDifference(
                     item.string("course") ?: "", item.string("section") ?: "", item.string("kind") ?: return@mapNotNull null,
@@ -116,10 +132,37 @@ object SchoolConnect {
                 group.filter { it.kind == "changed" }.map { SectionChange(key.first, it.section, it.section, it.detail) }
         }
 
+    /**
+     * The terms switched to the school's version before the member chooses: all that ask. An import
+     * replaces by default; the timetable it replaces stays in the versions list and can be used again.
+     */
+    fun switchedByDefault(terms: List<SavedTerm>): Set<String> =
+        terms.filter { it.needsConfirmation }.mapTo(mutableSetOf()) { it.versionId }
+
     /** Terms that have the course are tried in this order: started most recently first, then upcoming. */
     fun termOrder(terms: List<AcademicTermItem>, today: String): List<String> =
         (terms.filter { it.startsOn <= today }.sortedByDescending { it.startsOn } +
             terms.filter { it.startsOn > today }.sortedBy { it.startsOn }).map { it.id }
+}
+
+/** Scope of the ordinary collector. A one-use local grade read is authorized separately. */
+enum class SchoolSyncPurpose {
+    Ordinary, TimetableOnly, UpdateExisting, Backup;
+
+    val includesQuercus: Boolean get() = this == Ordinary
+
+    fun asksToSwitch(terms: List<SavedTerm>): Boolean = this != Backup && terms.any { it.needsConfirmation }
+
+    fun initialSwitches(terms: List<SavedTerm>): Set<String> =
+        if (this == UpdateExisting || this == Backup) emptySet() else SchoolConnect.switchedByDefault(terms)
+
+    // Activating a version has no atomic "only when empty" condition. A backup
+    // must never call it, even if a stale UI supplied a selected version.
+    fun shouldActivate(term: SavedTerm, selected: Set<String>): Boolean = when (this) {
+        Ordinary, TimetableOnly -> !term.needsConfirmation || term.versionId in selected
+        UpdateExisting -> term.needsConfirmation && term.versionId in selected
+        Backup -> false
+    }
 }
 
 enum class ReadingStage { Timetable, CourseList, Announcements, Files, Assignments, Downloading }

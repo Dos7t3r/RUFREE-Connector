@@ -1,6 +1,8 @@
 {
   "extension": "1.1.0",
-  "android": "1.7.5",
-  "commit": "8f020461df",
-  "date": "2026-12-09"
+  "extensionCommit": "8f020461df",
+  "android": "1.9.5",
+  "androidBuild": "57",
+  "commit": "e4692d423e",
+  "date": "2026-12-28"
 }

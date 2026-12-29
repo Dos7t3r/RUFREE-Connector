@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -48,6 +49,33 @@ class SchoolConnectTest {
         assertEquals(listOf(false, true), terms.map { it.needsConfirmation })
     }
 
+    @Test fun onlyExplicitNonnegativeMeetingCountsCanBeStaged() {
+        fun saved(diff: String) = SchoolConnect.savedTerms(parseJsonOrNull("""{"saved":[
+            {"id":"new","diff":{"previousMeetings":0}},
+            {"id":"other"$diff}
+        ]}""")!!)
+        val invalid = listOf("", ""","diff":{}""", ""","diff":null""", ""","diff":[]""") +
+            listOf("null", "false", "true", "[]", "{}", "\"0\"", "\"34\"", "-1", "-0", "0.0", "1.5", "1e0", "2147483648")
+                .map { ""","diff":{"previousMeetings":$it}""" }
+        for (diff in invalid) {
+            val error = assertThrows(diff, ApiException::class.java) { saved(diff) }
+            assertEquals("invalid_response", error.code)
+        }
+        val terms = saved(""","diff":{"previousMeetings":2147483647}""")
+        assertEquals(listOf(0, Int.MAX_VALUE), terms.map { it.previousMeetings })
+    }
+
+    @Test fun theSchoolsVersionIsChosenUnlessTheMemberKeepsTheirs() {
+        val terms = SchoolConnect.savedTerms(parseJsonOrNull("""{"saved":[
+            {"id":"v1","termName":"Fall","diff":{"added":5,"previousMeetings":0,"items":[]}},
+            {"id":"v2","termName":"Winter","diff":{"added":1,"previousMeetings":150,"items":[]}},
+            {"id":"v3","termName":"Summer","diff":{"removed":2,"previousMeetings":40,"items":[]}}
+        ]}""")!!)
+        assertEquals(setOf("v2", "v3"), SchoolConnect.switchedByDefault(terms))
+        assertEquals(emptySet<String>(), SchoolConnect.switchedByDefault(terms.take(1)))
+        assertEquals(emptySet<String>(), SchoolConnect.switchedByDefault(emptyList()))
+    }
+
     @Test fun aSectionSwapReadsAsOneChange() {
         val changes = SchoolConnect.sectionChanges(listOf(
             ScheduleDifference("PHY245H5", "PRA0102", "removed"), ScheduleDifference("PHY245H5", "PRA0101", "added"),
@@ -58,6 +86,36 @@ class SchoolConnectTest {
             listOf("PRA0102>PRA0101", "TUT0102>TUT0101", "LEC0101>null"),
             changes.map { "${it.from}>${it.to}" },
         )
+    }
+
+    @Test fun onlyOrdinarySyncCanRequestQuercusAndKeepItsAutoSyncConsent() {
+        assertEquals(listOf(SchoolSyncPurpose.Ordinary), SchoolSyncPurpose.entries.filter { it.includesQuercus })
+        assertEquals(4, SchoolSyncPurpose.entries.size) // Grades have no ordinary collector mode.
+    }
+
+    @Test fun activationRespectsTheSelectedRunEvenWithStaleSelections() {
+        val terms = SchoolConnect.savedTerms(parseJsonOrNull("""{"saved":[
+            {"id":"new","termName":"Winter","diff":{"previousMeetings":0,"added":4}},
+            {"id":"changed","termName":"Fall","diff":{"previousMeetings":26,"removed":1}}
+        ]}""")!!)
+        val everything = setOf("new", "changed")
+        fun activated(purpose: SchoolSyncPurpose, selected: Set<String>) =
+            terms.filter { purpose.shouldActivate(it, selected) }.map { it.versionId }
+        for (purpose in listOf(SchoolSyncPurpose.Ordinary, SchoolSyncPurpose.TimetableOnly)) {
+            assertTrue(purpose.asksToSwitch(terms))
+            assertFalse(purpose.asksToSwitch(terms.take(1)))
+            assertEquals(listOf("new", "changed"), activated(purpose, purpose.initialSwitches(terms)))
+            assertEquals(listOf("new"), activated(purpose, emptySet()))
+        }
+        val update = SchoolSyncPurpose.UpdateExisting
+        assertTrue(update.asksToSwitch(terms))
+        assertFalse(update.asksToSwitch(terms.take(1)))
+        assertTrue(activated(update, update.initialSwitches(terms)).isEmpty())
+        assertEquals(listOf("changed"), activated(update, everything))
+        val backup = SchoolSyncPurpose.Backup
+        assertFalse(backup.asksToSwitch(terms))
+        assertTrue(backup.initialSwitches(terms).isEmpty())
+        assertTrue(activated(backup, everything).isEmpty())
     }
 
     @Test fun everyPathTheCollectorAsksForHasAStage() {
