@@ -2,6 +2,22 @@
 
 Dates are release or export dates. / 日期为发布或导出日期。
 
+## Extension 1.2.0 — 2026-12-30
+
+**English**
+
+- Added an opt-in page that reads programs and certificates, course history, final grades and degree progress from ACORN and Degree Explorer. Nothing is ticked by default; it reads only when you press Read, and nothing is saved until you confirm on RUFREE.
+- Degree Explorer is an optional browser permission, asked for only when you tick degree progress.
+- Everyone is asked to agree again, and automatic updates pause until then. What ordinary sync reads did not change.
+- The package now also includes the dormant `utm-*.js` files.
+
+**中文**
+
+- 新增一个需要自己勾选的读取页：从 ACORN 和 Degree Explorer 读专业与证书、修读记录、课程总评、学位进度。默认一项不勾，按读取才读，在 RUFREE 上确认后才保存。
+- Degree Explorer 是可选的浏览器权限，勾选学位进度时才请求。
+- 所有用户需要重新同意一次，同意前自动更新暂停。普通同步读取的内容没有变化。
+- 安装包里另外带有未启用的 `utm-*.js` 文件。
+
 ## Android 1.9.5 — 2026-12-29
 
 **English**

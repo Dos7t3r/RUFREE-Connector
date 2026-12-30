@@ -1,3 +1,4 @@
+import { hasWaiting, takeRecords } from "./academic.js";
 import { activityLog, clearActivity, recordRead } from "./activity-log.js";
 import { accountStatus, disconnect, expectPairing, isPairing, pair } from "./account.js";
 import { collectAcorn, collectQuercus, readQuercusFile } from "./collect.js";
@@ -7,6 +8,7 @@ import { confirmImport, MAX_FILE_BYTES, refreshBadge, setReminder, SITES, syncSi
 // Only the RUFREE web app may ask (manifest content_scripts uses the same origin).
 const WEB_APP = "https://web.rufree.app";
 
+const openSchool = () => chrome.tabs.create({ url: chrome.runtime.getURL("school.html") }).then(() => ({ ok: true }));
 const openWelcome = () => chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") }).then(() => ({ ok: true }));
 
 // The explanation comes first: nothing works until the member has agreed there.
@@ -83,13 +85,22 @@ chrome.alarms.onAlarm.addListener(() => refreshBadge());
 chrome.alarms.get("reminder").then((alarm) => alarm || chrome.alarms.create("reminder", { periodInMinutes: 12 * 60 }));
 
 // What the RUFREE web app may ask.
-async function handle(message) {
+async function handle(message, tabId) {
   const { agreed, mode } = await getSetup();
-  if (message.type === "ping") return { ok: true, version: chrome.runtime.getManifest().version, ready: agreed, mode };
+  if (message.type === "ping") {
+    const records = agreed && tabId !== undefined && (await hasWaiting(tabId));
+    return { ok: true, version: chrome.runtime.getManifest().version, ready: agreed, mode, records };
+  }
   if (message.type === "welcome") return openWelcome();
   // The browser asks the member to confirm before anything is removed.
   if (message.type === "uninstall") return chrome.management.uninstallSelf({ showConfirmDialog: true }).then(() => ({ ok: true }));
   if (!agreed) return { ok: false, error: "not_agreed" };
+  // The web app can only open the page. What is read is chosen there, and the result goes to one tab.
+  if (message.type === "school") return openSchool();
+  if (message.type === "records") {
+    const records = await takeRecords(tabId);
+    return records ? { ok: true, records } : { ok: false };
+  }
   if (message.type === "confirmed") return mode === "auto" ? confirmImport(message) : { ok: false };
   if (message.type === "pairing") return { ok: true, waiting: mode === "auto" && (await isPairing()) };
   if (message.type === "pair") {
@@ -129,6 +140,6 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (sender.id !== chrome.runtime.id) return false;
   const own = sender.url?.startsWith(chrome.runtime.getURL(""));
   if (!own && !sender.url?.startsWith(`${WEB_APP}/`)) return false;
-  (own ? handleOwn : handle)(message || {}).then(reply, () => reply({ ok: false }));
+  (own ? handleOwn(message || {}) : handle(message || {}, sender.tab?.id)).then(reply, () => reply({ ok: false }));
   return true;
 });

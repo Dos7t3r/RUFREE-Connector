@@ -1,0 +1,45 @@
+<!doctype html>
+<html data-lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RUFREE Connector</title>
+<link rel="icon" href="icons/icon-32.png" />
+<link rel="stylesheet" href="theme.css" />
+<link rel="stylesheet" href="school.css" />
+</head>
+<body>
+<main>
+  <header>
+    <img src="icons/icon-128.png" alt="" width="48" height="48" />
+    <div><h1><span lang="zh">读学业记录和成绩</span><span lang="en">Read academic records</span></h1><p><span lang="zh">只读你勾选的，只读这一次</span><span lang="en">Only what you tick, only this once</span></p></div>
+    <button type="button" class="text" id="language"></button>
+  </header>
+
+  <section class="card" id="need-setup" hidden>
+    <p><span lang="zh">请先看完说明并同意。</span><span lang="en">Read the explanation and agree first.</span></p>
+    <a class="primary" href="welcome.html"><span lang="zh">打开说明页</span><span lang="en">Open the explanation</span></a>
+  </section>
+
+  <section class="card" id="choose" hidden>
+    <fieldset>
+      <label><input type="checkbox" value="programs" /><span><strong lang="zh">专业与证书</strong><strong lang="en">Programs and certificates</strong><small lang="zh">ACORN 上你已选的专业代码和名称</small><small lang="en">The program codes and names you hold on ACORN</small></span></label>
+      <label><input type="checkbox" value="history" /><span><strong lang="zh">修读记录</strong><strong lang="en">Course history</strong><small lang="zh">课号、学期、通过 / 在读 / 未通过</small><small lang="en">Codes, terms, passed, in progress or not passed</small></span></label>
+      <label><input type="checkbox" value="results" /><span><strong lang="zh">课程总评</strong><strong lang="en">Final grades</strong><small lang="zh">已发布的分数和等级。不读 GPA</small><small lang="en">Published marks and letters. No GPA</small></span></label>
+      <label><input type="checkbox" value="assessment" /><span><strong lang="zh">学位进度</strong><strong lang="en">Degree progress</strong><small lang="zh">来自 Degree Explorer，浏览器会另行请你授权这个网站</small><small lang="en">From Degree Explorer; the browser asks your permission for that site</small></span></label>
+    </fieldset>
+    <p class="fine"><span lang="zh">会把学校页面切到前面读取，读的时候请别切走。在学校页面里就只留下上面这些内容；读完打开 RUFREE 给你看，你按保存才上传。共用电脑上请先确认 ACORN 和 RUFREE 都是你本人。</span><span lang="en">The school page comes to the front while it is read; stay on it. Only the fields above leave that page. RUFREE then opens to show them, and nothing is uploaded until you press Save. On a shared computer, check that both ACORN and RUFREE are signed in as you.</span></p>
+    <button type="button" class="primary" id="read" disabled><span lang="zh">读取勾选的内容</span><span lang="en">Read the ticked items</span></button>
+  </section>
+
+  <p class="status" id="busy" role="status" hidden><span lang="zh">正在读取，请不要切走学校页面…</span><span lang="en">Reading. Please stay on the school page…</span></p>
+  <section class="card" id="outcome" hidden>
+    <ul id="problems"></ul>
+    <button type="button" class="primary" id="send" hidden><span lang="zh">到 RUFREE 核对并保存</span><span lang="en">Check and save on RUFREE</span></button>
+    <p id="sent" hidden><span lang="zh">已打开 RUFREE。在那里核对后保存。</span><span lang="en">RUFREE is open. Check and save there.</span></p>
+  </section>
+  <p class="foot">© RUFREE Team</p>
+</main>
+<script type="module" src="school.js"></script>
+</body>
+</html>

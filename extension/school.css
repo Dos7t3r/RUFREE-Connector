@@ -1,0 +1,17 @@
+main { max-width: 560px; margin: 0 auto; padding: 36px 20px 56px; display: grid; gap: 16px; }
+header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+header p { color: var(--ink-2); }
+img { border-radius: 12px; }
+h1 { font-size: 20px; }
+.card { display: grid; gap: 14px; padding: 20px; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 1px var(--hair); }
+fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+label { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--tint); box-shadow: inset 0 0 0 1px var(--hair); cursor: pointer; }
+label input { width: 17px; height: 17px; margin: 2px 0 0; accent-color: var(--mint); }
+label span { display: grid; gap: 2px; }
+small, .fine { color: var(--ink-2); font-size: 12px; }
+a.primary { box-sizing: border-box; }
+.status { text-align: center; color: var(--ink-2); }
+#problems { display: grid; gap: 6px; }
+#problems li { color: var(--coral); font-size: 13px; }
+#problems li.ok { color: var(--mint); }
+.foot { text-align: center; color: var(--ink-3); font-size: 12px; }

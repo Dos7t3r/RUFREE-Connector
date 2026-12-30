@@ -14,7 +14,7 @@ const both = (zh, en) => {
   }
   return fragment;
 };
-const SITES = { acorn: "ACORN", quercus: "Quercus" };
+const SITES = { acorn: "ACORN", quercus: "Quercus", degree: "Degree Explorer" };
 
 function entryNode(entry) {
   const item = document.createElement("li");

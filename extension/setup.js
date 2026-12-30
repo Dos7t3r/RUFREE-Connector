@@ -3,7 +3,7 @@
 import { disconnect } from "./account.js";
 
 // Raise this when what is read, where it goes or who sees it changes: everyone is asked again.
-export const CONSENT_VERSION = 1;
+export const CONSENT_VERSION = 2;
 const MODES = ["auto", "manual"];
 
 export async function getSetup() {

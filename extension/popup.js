@@ -18,6 +18,7 @@ async function show() {
   $("sync").hidden = state !== "linked" || note === "confirm";
   $("sync").disabled = sync.syncing;
   $("import").hidden = state !== "manual";
+  $("school").hidden = state === "new";
   $("disconnect").hidden = state !== "linked";
   $("last").hidden = !sync.lastSuccess;
   $("last-when").textContent = sync.lastSuccess ? new Date(sync.lastSuccess).toLocaleDateString(document.documentElement.lang, { month: "short", day: "numeric" }) : "";
@@ -25,6 +26,7 @@ async function show() {
 }
 
 const openWelcome = () => chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
+$("school").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("school.html") }));
 $("setup").addEventListener("click", openWelcome);
 $("about").addEventListener("click", openWelcome);
 $("activity").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("activity.html") }));

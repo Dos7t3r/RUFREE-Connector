@@ -17,7 +17,7 @@
   </header>
 
   <section class="card">
-    <p><span lang="zh">下面每一条都是这个插件真实发出的请求，只保存在这个浏览器里，只记路径、数量和大小，不记内容、文件名、订阅链接和登录令牌。向学校网站只发 GET（只读）请求；上传只会发到 <code>web.rufree.app/api/connector/sync</code>。</span><span lang="en">Every line is a request this extension really made. It is kept only in this browser and holds paths, counts and sizes, never content, file names, feed links or the sign-in token. The school sites only receive GET (read-only) requests; uploads go only to <code>web.rufree.app/api/connector/sync</code>.</span></p>
+    <p><span lang="zh">下面每一条都是这个插件真实发出的请求，只保存在这个浏览器里，只记路径、数量和大小，不记内容、文件名、订阅链接和登录令牌。向学校网站只发 GET（只读）请求；插件自己的上传只会发到 <code>web.rufree.app/api/connector/sync</code>；你勾选读取的学业记录不由插件上传，而是交给 RUFREE 网页，由你按保存。</span><span lang="en">Every line is a request this extension really made. It is kept only in this browser and holds paths, counts and sizes, never content, file names, feed links or the sign-in token. The school sites only receive GET (read-only) requests; the extension itself uploads only to <code>web.rufree.app/api/connector/sync</code>. Academic records you chose are not uploaded by it: the RUFREE page receives them and uploads when you press Save.</span></p>
     <p class="links"><a href="https://github.com/Dos7t3r/RUFREE-Connector" target="_blank" rel="noreferrer"><span lang="zh">查看源代码</span><span lang="en">Source code</span></a> · <a href="https://docs.rufree.app/verify/" target="_blank" rel="noreferrer"><span lang="zh">怎么自己验证</span><span lang="en">How to check it yourself</span></a></p>
   </section>
 

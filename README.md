@@ -4,7 +4,7 @@
 
 ## English
 
-This repository is the public source of **"Connect school"**, the one-tap import in the [RUFREE](https://rufree.app) browser extension and in the RUFREE Android app. It also has the code that reads study records and grades on Android, which runs only when you ask for it. It exists so that you can check, instead of just trust, what these features do with your school account. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+This repository is the public source of **"Connect school"**, the one-tap import in the [RUFREE](https://rufree.app) browser extension and in the RUFREE Android app. It also has the code that reads study records and grades, on Android and, from extension 1.2.0, in the desktop extension, which runs only when you ask for it. It exists so that you can check, instead of just trust, what these features do with your school account. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 **Scope.** This repository and its promises cover only this feature. It does not describe RUFREE's other features (accounts, chat, usage statistics, …); those are covered in the [privacy policy](https://rufree.app/privacy).
 
@@ -14,7 +14,7 @@ This repository is the public source of **"Connect school"**, the one-tap import
 - Ordinary sync never reads grades, fees, messages or your submissions. Its complete list of paths is the single file [`extension/collect.js`](extension/collect.js) (the Android app ships a byte-identical copy in [`android/school-connect/assets/collect.js`](android/school-connect/assets/collect.js); the export refuses to run if the two differ).
 - Your school **password** is typed into the school's own page. Nothing in this code reads, stores or uploads it, and nothing uploads your school cookies. The extension sends data to RUFREE with `credentials: "omit"`.
 - What it uploads, and when, is in [`extension/sync.js`](extension/sync.js) and the server routes in [`server/`](server/). Nothing is uploaded before you confirm a first import.
-- Its **Activity** page (extension popup → Activity; Android → School sync → Activity) lists the requests and uploads of ordinary sync, so you can compare with this code. The study readings below are not fully listed there yet.
+- Its **Activity** page (extension popup → Activity; Android → School sync → Activity) lists the requests and uploads of ordinary sync, so you can compare with this code. The study readings below are not fully listed there yet on Android.
 
 ### Study records and grades on Android (only if you select them)
 
@@ -31,18 +31,34 @@ From version 1.9.3 the Android app can also read the items below. Each is a sepa
 
 [`SchoolWindow.kt`](android/school-connect/SchoolWindow.kt) holds the whole list of addresses, checks that each one was selected, and runs [`academic-read.js`](android/school-connect/assets/academic-read.js), which makes the request. [`AcademicHistoryProjection.kt`](android/school-connect/AcademicHistoryProjection.kt), [`AcornHistory.kt`](android/local-grades/AcornHistory.kt) and [`UtmAssessment.kt`](android/school-connect/core/UtmAssessment.kt) check the result again and refuse anything outside those fields. What is kept on the phone, what can go to your account and how you agree to it are in the [privacy policy](https://rufree.app/privacy).
 
+### Study records and grades in the desktop extension (only if you select them)
+
+From version 1.2.0 the extension has its own page, [`school.html`](extension/school.html), for the items below. Nothing is ticked by default, and the RUFREE website can only open the page, not choose or start a reading. The school page comes to the front, the extension sends `GET` requests only, and the result is held in browser memory for the one RUFREE page opened next (10 minutes at most, deleted once taken). Nothing is saved to your account until you press Save there.
+
+| You select | Read from | What leaves the school's page |
+| --- | --- | --- |
+| Programs and certificates | ACORN `/sws/rest/subjectpost/subjectposts` | Program codes, names, status and start terms |
+| Course history | ACORN `/sws/rest/history/academic/complete` or `/recent` | Course code, term, and passed / in progress / failed |
+| Final grades | The same two addresses | Course code, name, term, mark and letter grade (the name is dropped before the hand-over to RUFREE) |
+| Degree progress (asks for its own browser permission) | Degree Explorer `/degreeExplorer/rest/dxStudent/getStudentRecord` | Requirement texts, status, credits, course codes, exception flags, percentages (percentages are not saved) |
+
+The code is [`school.js`](extension/school.js), [`academic.js`](extension/academic.js) and [`academic-page.js`](extension/academic-page.js). The last one holds the Android app's reading scripts, unchanged. The extension does not read the grade blind box or ACORN's progress estimate. The website code that previews and saves the result is part of the RUFREE app and is not published here.
+
+`utm-link.js`, `utm-task.js` and `utm-history.js` are an earlier one-time reading flow. They ship in the package, and nothing in the popup or the website starts it.
+
 ### Versions
 
 | Part | Version in this snapshot |
 | --- | --- |
-| Browser extension | **1.1.0** |
+| Browser extension | **1.2.0** |
 | Android app (reading code) | **1.9.5** (build 57) |
 | Android code exported from | commit `e4692d423e`, 2026-12-28 |
-| Extension and server code exported from | commit `8f020461df`, 2026-12-09 |
+| Extension code exported from | commit `8021b92cbc`, 2026-12-30 |
+| Server code exported from | commit `8f020461df`, 2026-12-09 |
 
 `SchoolSyncJob.kt` and `SchoolSyncScreen.kt` in `android/school-connect/` are still the 1.7.5 versions: later versions are mostly app screens and flow, which are not published. The scripts and `SchoolSync.kt`, which do the reading and uploading of ordinary sync, are from 1.9.5.
 
-The extension source in this snapshot already contains the Activity page; the store build of extension 1.1.0 does not have it yet, it arrives with the next extension release. The Android app has it from 1.7.5.
+Extension 1.2.0 is downloadable from the RUFREE website; a store build of it has not been submitted.
 
 Published versions and their tags or commits are listed on [docs.rufree.app/en/verify/source](https://docs.rufree.app/en/verify/source/). If you run an older version, the tag of that version shows what it did; **ordinary sync still reads the same as in 1.7.4**. If that ever has to change, the [privacy policy](https://rufree.app/privacy) and this code are updated first and you are asked for consent again.
 
@@ -66,7 +82,7 @@ GNU Affero General Public License v3.0 or later, with the additional terms in [N
 
 ## 中文
 
-这个仓库是 [RUFREE](https://rufree.app) 浏览器插件和 Android 应用里“**连接学校**”（一键导入）功能的公开源代码。这里也有 Android 上读取学业资料和成绩的代码，只有你自己选择时才会运行。目的是让你可以自己检查这些功能对你的学校账号做了什么，而不只是听我们说。每次更新见 [CHANGELOG.md](CHANGELOG.md)。
+这个仓库是 [RUFREE](https://rufree.app) 浏览器插件和 Android 应用里“**连接学校**”（一键导入）功能的公开源代码。这里也有读取学业资料和成绩的代码（Android，以及 1.2.0 起的桌面插件），只有你自己选择时才会运行。目的是让你可以自己检查这些功能对你的学校账号做了什么，而不只是听我们说。每次更新见 [CHANGELOG.md](CHANGELOG.md)。
 
 **范围。** 本仓库和这里的所有说明只针对这一项功能，不涉及 RUFREE 的其他功能（账号、聊天、使用统计等），那些见 [隐私政策](https://rufree.app/privacy)。
 
@@ -76,7 +92,7 @@ GNU Affero General Public License v3.0 or later, with the additional terms in [N
 - 普通同步不读成绩、缴费、私信和你交的作业。它读取的全部路径就在一个文件里：[`extension/collect.js`](extension/collect.js)（Android 应用里是逐字节相同的副本 [`android/school-connect/assets/collect.js`](android/school-connect/assets/collect.js)；两份不一致时导出会直接失败）。
 - 学校**密码**只输入在学校自己的页面。这里的代码不读取、不保存、不上传它，也不上传你在学校网站上的 cookie。插件向 RUFREE 发送数据时使用 `credentials: "omit"`。
 - 上传什么、什么时候上传，见 [`extension/sync.js`](extension/sync.js) 和 [`server/`](server/) 里的服务器接口。你确认第一次导入之前，什么都不会上传。
-- 它的**活动记录**页（插件弹窗 → 活动记录；Android：学校同步 → 活动记录）列出普通同步的请求和上传，可以拿来和这里的代码对照。下面的学业资料读取目前不会完整列在里面。
+- 它的**活动记录**页（插件弹窗 → 活动记录；Android：学校同步 → 活动记录）列出普通同步的请求和上传，可以拿来和这里的代码对照。下面的学业资料读取在 Android 上目前不会完整列在里面。
 
 ### Android 上的学业资料和成绩（自己选择才会读）
 
@@ -93,18 +109,34 @@ GNU Affero General Public License v3.0 or later, with the additional terms in [N
 
 [`SchoolWindow.kt`](android/school-connect/SchoolWindow.kt) 里有全部地址，会先检查这一项是不是你选的，再用 [`academic-read.js`](android/school-connect/assets/academic-read.js) 发出请求。[`AcademicHistoryProjection.kt`](android/school-connect/AcademicHistoryProjection.kt)、[`AcornHistory.kt`](android/local-grades/AcornHistory.kt) 和 [`UtmAssessment.kt`](android/school-connect/core/UtmAssessment.kt) 会再核对一遍，超出这些字段的内容一律拒绝。哪些留在手机上、哪些可以存到账号、怎么征得你的同意，见[隐私政策](https://rufree.app/privacy)。
 
+### 桌面插件里的学业资料和成绩（自己选择才会读）
+
+从 1.2.0 起，插件有一个单独的页面 [`school.html`](extension/school.html) 读下面这些内容。默认一项都不勾；RUFREE 网站只能打开这个页面，不能替你勾选或开始读取。读取时学校页面切到前台，只发 `GET` 请求，结果暂存在浏览器内存里，只交给随后打开的那一个 RUFREE 页面（最长 10 分钟，取走即删）。你在那里按保存之前，什么都不会存进账号。
+
+| 你选择的内容 | 从哪里读 | 离开学校页面的内容 |
+| --- | --- | --- |
+| 专业与证书 | ACORN `/sws/rest/subjectpost/subjectposts` | 专业代码、名称、状态和起始学期 |
+| 修读记录 | ACORN `/sws/rest/history/academic/complete` 或 `/recent` | 课号、学期，以及通过、在读或未通过 |
+| 课程总评 | 同上两个地址 | 课号、课名、学期、分数和等级（课名在交给 RUFREE 前丢掉） |
+| 学位进度（浏览器另行请求授权） | Degree Explorer `/degreeExplorer/rest/dxStudent/getStudentRecord` | 毕业要求文字、状态、学分、课号、例外标记和百分比（百分比不保存） |
+
+代码是 [`school.js`](extension/school.js)、[`academic.js`](extension/academic.js) 和 [`academic-page.js`](extension/academic-page.js)，最后一个里面是 Android 应用的读取脚本，原样未改。插件不读成绩盲盒和 ACORN 的进度估算。网页上预览和保存结果的代码属于 RUFREE 应用，没有放在这里。
+
+`utm-link.js`、`utm-task.js`、`utm-history.js` 是更早的一次性读取流程，随安装包一起发，弹窗和网页都没有启动它的入口。
+
 ### 版本
 
 | 部分 | 本快照的版本 |
 | --- | --- |
-| 浏览器插件 | **1.1.0** |
+| 浏览器插件 | **1.2.0** |
 | Android 应用（读取部分） | **1.9.5**（build 57） |
 | Android 代码导出自 | 提交 `e4692d423e`，2026-12-28 |
-| 插件和服务器代码导出自 | 提交 `8f020461df`，2026-12-09 |
+| 插件代码导出自 | 提交 `8021b92cbc`，2026-12-30 |
+| 服务器代码导出自 | 提交 `8f020461df`，2026-12-09 |
 
 `android/school-connect/` 里的 `SchoolSyncJob.kt` 和 `SchoolSyncScreen.kt` 仍是 1.7.5 的版本：之后的改动大多是应用界面和流程，不公开。普通同步真正负责读取和上传的脚本和 `SchoolSync.kt` 是 1.9.5 的。
 
-本快照里的插件源码已经带有活动记录页；商店里的插件 1.1.0 还没有，会在下一个插件版本发布。Android 从 1.7.5 起带有。
+插件 1.2.0 可以从 RUFREE 网站下载，还没有提交商店版。
 
 公开过的版本和对应的 tag 或提交列在 [docs.rufree.app/verify/source](https://docs.rufree.app/verify/source/)。如果你用的是旧版本，对应 tag 能看到它当时做了什么；**普通同步读取的内容和 1.7.4 一样**。如果将来必须扩大，会先更新[隐私政策](https://rufree.app/privacy)和这里的代码，并重新征求你的同意。
 
